@@ -183,7 +183,12 @@ const createAppointmentByUnAuthenticateUser = async (payload: any): Promise<Appo
 }
 
 const getAllAppointments = async (): Promise<Appointments[] | null> => {
-    const result = await prisma.appointments.findMany();
+    const result = await prisma.appointments.findMany({
+        include: {
+            doctor: true,
+            patient: true
+        }
+    });
     return result;
 }
 
@@ -307,7 +312,8 @@ const getPatientPaymentInfo = async (user: any): Promise<Payment[]> => {
                             lastName: true,
                             designation: true
                         }
-                    }
+                    },
+                    patient: true
                 }
             }
         }

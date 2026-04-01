@@ -50,7 +50,7 @@ const Footer = () => {
 								<h3 className="footer-title">Contact us</h3>
 								<div className="footer-contact__item">
 									<FaMapMarkerAlt className="footer-contact__icon" />
-									<p>121, Mirzapur Union Office,<br />Sylhet, Bangladesh 3100</p>
+									<p>xxxx, BITS Pilani Goa,<br />Goa, India xxxx</p>
 								</div>
 								<div className="footer-contact__item">
 									<FaPhoneAlt className="footer-contact__icon" />
@@ -58,7 +58,7 @@ const Footer = () => {
 								</div>
 								<div className="footer-contact__item">
 									<FaEnvelope className="footer-contact__icon" />
-									<p><a href="mailto:ujjalzaman@gmail.com">ujjalzaman@gmail.com</a></p>
+									<p><a href="mailto:ujjalzaman@gmail.com">bitspilanigoa@gmail.com</a></p>
 								</div>
 							</div>
 						</div>

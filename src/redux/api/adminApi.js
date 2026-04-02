@@ -20,8 +20,8 @@ export const adminApi = baseApi.injectEndpoints({
             }),
             transformResponse: (response) => {
                 return {
-                    appointments: response?.data || [],
-                    meta: response?.meta || {}
+                    appointments: response?.data?.data || response?.data || response || [],
+                    meta: response?.data?.meta || response?.meta || {}
                 };
             },
             providesTags: [tagTypes.appointments]
@@ -33,9 +33,40 @@ export const adminApi = baseApi.injectEndpoints({
                 params: arg
             }),
             transformResponse: (response) => {
-                return response?.data || response || [];
+                return {
+                    patients: response?.data?.data || response?.data || response || [],
+                    meta: response?.data?.meta || response?.meta || {}
+                };
             },
             providesTags: [tagTypes.patient]
+        }),
+        getAllReviews: build.query({
+            query: (arg) => ({
+                url: `/review`,
+                method: 'GET',
+                params: arg
+            }),
+            transformResponse: (response) => {
+                return {
+                    reviews: response?.data?.data || response?.data || response || [],
+                    meta: response?.data?.meta || response?.meta || {}
+                };
+            },
+            providesTags: [tagTypes.reviews]
+        }),
+        getAllTransactions: build.query({
+            query: (arg) => ({
+                url: `/transaction`, // Adjust if your backend route is different
+                method: 'GET',
+                params: arg
+            }),
+            transformResponse: (response) => {
+                return {
+                    transactions: response?.data?.data || response?.data || response || [], // Might be 'invoices' depending on the component
+                    meta: response?.data?.meta || response?.meta || {}
+                };
+            },
+            // ... tags
         }),
     })
 })

@@ -186,7 +186,8 @@ const getAllAppointments = async (): Promise<Appointments[] | null> => {
     const result = await prisma.appointments.findMany({
         include: {
             doctor: true,
-            patient: true
+            patient: true,
+            payment: true
         }
     });
     return result;

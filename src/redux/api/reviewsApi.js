@@ -11,6 +11,12 @@ export const reviewApi = baseApi.injectEndpoints({
                 method: 'GET',
                 params: args
             }),
+            transformResponse: (response) => {
+                return {
+                    data: response?.data?.data || response?.data || response || [],
+                    meta: response?.data?.meta || response?.meta || {}
+                };
+            },
             providesTags: [tagTypes.reviews]
         }),
         getSingleReview: build.query({

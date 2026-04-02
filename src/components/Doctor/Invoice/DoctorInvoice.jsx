@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { useGetDoctorInvoicesQuery } from '../../../redux/api/appointmentApi';
+import { useGetDoctorInvoicesQuery , useGetPatientInvoicesQuery} from '../../../redux/api/appointmentApi';
+import useAuthCheck from '../../../redux/hooks/useAuthCheck'
 import DashboardLayout from '../DashboardLayout/DashboardLayout';
 import { Card, Table, Input, Tag, Button, DatePicker, Select, Space, Avatar, Badge } from 'antd';
 import { FaEye, FaSearch, FaDollarSign, FaCreditCard, FaCalendar, FaDownload } from 'react-icons/fa';
@@ -10,19 +11,33 @@ import './DoctorInvoice.css';
 const { RangePicker } = DatePicker;
 
 const DoctorInvoice = () => {
-    const { data, isLoading } = useGetDoctorInvoicesQuery();
+    const { role } = useAuthCheck();
+    const { data: doctorData, isLoading: dLoading } = useGetDoctorInvoicesQuery(undefined, { skip: role !== 'doctor'});
+    const { data: patientData, isLoading: pLoading } = useGetPatientInvoicesQuery(undefined, { skip: role !== 'patient'})
+    const data = role === 'doctor' ? doctorData : patientData;
+    const isLoading = role === 'doctor' ? dLoading : pLoading;
     const [searchTerm, setSearchTerm] = useState('');
     const [dateRange, setDateRange] = useState(null);
     const [paymentMethodFilter, setPaymentMethodFilter] = useState('all');
 
-    const getPatientName = (invoice) => {
-        const fullName = `${invoice?.appointment?.patient?.firstName ?? ''} ${invoice?.appointment?.patient?.lastName ?? ''}`;
-        return fullName.trim() || "Private Patient";
+   // const getPatientName = (invoice) => {
+     //   const fullName = `${invoice?.appointment?.patient?.firstName ?? ''} ${invoice?.appointment?.patient?.lastName ?? ''}`;
+       // return fullName.trim() || "Private Patient";
+    //};
+
+    const getTargetName = (invoice) => {
+        if (role === 'patient') {
+            const fullName = `Dr. ${invoice?.appointment?.doctor?.firstName ?? ''} ${invoice?.appointment?.doctor?.lastName ?? ''}`;
+            return fullName.trim() || "Doctor";
+        } else {
+            const fullName = `${invoice?.appointment?.patient?.firstName ?? ''} ${invoice?.appointment?.patient?.lastName ?? ''}`;
+            return fullName.trim() || "Private Patient";
+        }
     };
 
     const filteredData = data?.filter(invoice => {
-        const patientName = getPatientName(invoice).toLowerCase();
-        const matchesSearch = patientName.includes(searchTerm.toLowerCase());
+        const targetName = getTargetName(invoice).toLowerCase();
+        const matchesSearch = targetName.includes(searchTerm.toLowerCase());
         
         const matchesDateRange = !dateRange || 
             moment(invoice?.createdAt).isBetween(dateRange[0], dateRange[1], 'day', '[]');
@@ -43,7 +58,7 @@ const DoctorInvoice = () => {
             icon: <FaCalendar />,
         },
         {
-            title: 'Total Revenue',
+            title: role === 'patient' ? 'Total Cost' : 'Total Revenue',
             count: `$${totalRevenue.toFixed(2)}`,
             color: 'success',
             icon: <FaDollarSign />,
@@ -72,17 +87,23 @@ const DoctorInvoice = () => {
             ),
         },
         {
-            title: 'Patient',
-            key: 'patient',
+            title: role === 'patient' ? 'Doctor' : 'Patient',
+            key: 'person',
             render: (_, record) => (
                 <div className="d-flex align-items-center">
                     <Avatar 
-                        src={record?.appointment?.patient?.img} 
+                        src={role === 'patient'
+                            ? record?.appointment?.doctor?.img
+                            : record?.appointment?.patient?.img
+                        } 
                         size={40}
                     />
                     <div className="ms-2">
-                        <div className="fw-bold">{getPatientName(record)}</div>
-                        <div className="text-muted small">{record?.appointment?.patient?.email}</div>
+                        <div className="fw-bold">{getTargetName(record)}</div>
+                        <div className="text-muted small">{role === 'patient'
+                            ? record?.appointment?.doctor?.email
+                            : record?.appointment?.patient?.email
+                        }</div>
                     </div>
                 </div>
             ),
@@ -141,7 +162,7 @@ const DoctorInvoice = () => {
     const handleExportCSV = () => {
         const csvData = filteredData?.map(invoice => ({
             'Invoice ID': invoice?.id,
-            'Patient Name': getPatientName(invoice),
+            'Patient Name': getTargetName(invoice),
             'Amount': invoice?.totalAmount,
             'Payment Method': invoice?.paymentMethod,
             'Payment Type': invoice?.paymentType,

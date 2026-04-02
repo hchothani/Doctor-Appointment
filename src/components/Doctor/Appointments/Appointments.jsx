@@ -2,7 +2,8 @@ import React, { useState, useMemo } from 'react';
 import DashboardLayout from '../DashboardLayout/DashboardLayout';
 import { Table, Tag, Button, Input, Select, DatePicker, Space, Modal, message, Card } from 'antd';
 import { FaEye, FaCheck, FaTimes, FaBriefcaseMedical, FaSearch } from 'react-icons/fa';
-import { useGetDoctorAppointmentsQuery, useUpdateAppointmentMutation } from '../../../redux/api/appointmentApi';
+import { useGetDoctorAppointmentsQuery, useUpdateAppointmentMutation, useGetPatientAppointmentsQuery } from '../../../redux/api/appointmentApi';
+import useAuthCheck from '../../../redux/hooks/useAuthCheck';
 import moment from 'moment';
 import { Link } from 'react-router-dom';
 import './Appointments.css';
@@ -16,10 +17,16 @@ const Appointments = () => {
     const [page, setPage] = useState(1);
     const [pageSize, setPageSize] = useState(10);
 
-    const { data, isLoading, refetch } = useGetDoctorAppointmentsQuery({});
+    const { role } = useAuthCheck();
+
+    const { data: doctorData, isLoading: dLoading, refetch: dRefetch } = useGetDoctorAppointmentsQuery({},{ skip: role !== 'doctor'});
+    const { data: patientData, isLoading: pLoading, refetch: pRefetch } = useGetPatientAppointmentsQuery({},{ skip: role !== 'patient'});
+
     const [updateAppointment, { isLoading: isUpdating }] = useUpdateAppointmentMutation();
 
-    const appointments = data || [];
+    const appointments = (role === 'doctor' ? doctorData : patientData) || [];
+    const isLoading = role === 'doctor' ? dLoading : pLoading;
+    const refetch = role === 'doctor' ? dRefetch : pRefetch;
 
     const filteredAppointments = useMemo(() => {
         let result = appointments;
@@ -91,12 +98,18 @@ const Appointments = () => {
 
     const columns = [
         {
-            title: 'Patient',
-            key: 'patient',
+            title: role === 'patient' ? 'Doctor' : 'Patient',
+            key: 'person',
             render: (_, record) => (
                 <div>
-                    <div className="fw-bold">{record.firstName} {record.lastName}</div>
-                    <div className="text-muted small">{record.email}</div>
+                    <div className="fw-bold">
+                        {role === 'patient'
+                            ? `Dr. ${record?.doctor?.firstName} ${record?.doctor?.lastName}`
+                            : `${record.firstName} ${record.lastName}`}
+                    </div>
+                    <div className="text-muted small">{
+                        role === 'patient' ? record?.doctor?.designation : record.email
+                    }</div>
                     <div className="text-muted small">ID: {record.trackingId}</div>
                 </div>
             ),
@@ -154,6 +167,8 @@ const Appointments = () => {
                     >
                         View
                     </Button>
+                {role === 'doctor' && (
+                    <>
                     {record.prescriptionStatus === 'notIssued' ? (
                         <Link to={`/dashboard/appointment/treatment/${record.id}`}>
                             <Button type="primary" icon={<FaBriefcaseMedical />} size="small">
@@ -185,6 +200,8 @@ const Appointments = () => {
                             </Button>
                         </>
                     )}
+                </>
+                )}
                 </Space>
             ),
         },

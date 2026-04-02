@@ -33,10 +33,7 @@ export const adminApi = baseApi.injectEndpoints({
                 params: arg
             }),
             transformResponse: (response) => {
-                return {
-                    patients: response?.data || [],
-                    meta: response?.meta || {}
-                };
+                return response?.data || response || [];
             },
             providesTags: [tagTypes.patient]
         }),
